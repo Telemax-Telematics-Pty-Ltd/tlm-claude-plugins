@@ -140,3 +140,25 @@ reason in a comment where the next person will hit it.
 When a run adds a results section, re-read every older section in the same document. A page whose new table says
 "passed on staging" while an older card still says "needs stage" is worse than one that says nothing: the reader
 believes whichever is nearer. Reconciling the old section is part of posting the new one.
+
+## Self-test report page: the whole scope, before and after in one view
+
+When a ticket's self-test is published as a page (a claude.ai artifact) instead of, or beside, the ClickUp composites:
+
+- **Cover the whole scope, not the bug list.** Walk the spec section by section and list every rule it states, then
+  add every shared UI component the diff restyles (buttons, inputs, selects, checkboxes, badges, tabs, tables,
+  pagination, modals, toasts, icons). Measure each on both builds first with a probe that dumps computed styles,
+  then assert the values the spec names. A page built only from the QC bugs looked complete and missed most of
+  TLM-3782 (fonts on forms, input borders, placeholders, table cells, modal header, icon weights).
+- **One view per case, before and after side by side.** Each case shows its id, what it checks, the expected value
+  from the spec, a pass/fail chip per side, the two screenshots next to each other at the same height
+  (`BEFORE · <env, commit>` left, `AFTER · <env>` right), and the measured values of both sides under them. Never
+  make the reader scroll between a "before" section and an "after" section, or open two tabs to compare.
+- **Every screenshot opens full size inside the page.** Clicking either image opens an in-page viewer with the
+  before and after of that case together at full width, keyboard and click to close, arrows to step to the next
+  case. A plain link to the image file leaves the page, and on a phone it shows one side only.
+- **Publish the raw screenshots,** before and after as separate files beside the page, not only the stitched
+  composite: the composite is for the tracker, the raw pair is what the viewer zooms into.
+- **Say what the run proves.** A case that passes on both builds is marked "unchanged" and is not counted as proof
+  of the change; an inventory that is only recorded (e.g. legacy colours still on a page, out of scope) is labelled
+  "info", never shown as a pass. Fails on the after side lead the page, above the passes.
