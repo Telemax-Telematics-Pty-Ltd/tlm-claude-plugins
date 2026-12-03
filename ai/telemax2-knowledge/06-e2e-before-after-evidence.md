@@ -1,8 +1,13 @@
-# E2E evidence: one before/after image per ticket
+# E2E evidence: one before/after image per ticket, reviewed as a report page
 
 > **Applies to**: verifying a `Telemax2` fix end to end (a QC bug, a subtask, a ticket), locally against staging
-> or on staging after the deploy, and posting that evidence to the tracker. Mirrored from the Telemax2 repo's
-> `.claude/rules/e2e-before-after.md` (branch `dev`).
+> or on staging after the deploy, and posting that evidence to the tracker.
+>
+> **Source of truth.** This file is the canonical Telemax before/after rule. The Telemax2 repo's
+> `.claude/rules/e2e-before-after.md` keeps only Telemax2 pointers and refers here; change the rule here first.
+> The scripts ship with it under `ai/telemax2-knowledge/scripts/`: `compose_before_after.py` (one composite per case)
+> and `report.mjs` (the report page). `report.mjs` is a vendored copy of the `before-after-testing` skill's generator in
+> tony-claude-plugins (`skills/before-after-testing/report.mjs`), kept here so this plugin works without that one.
 
 **Rule (MUST):** the evidence of an end-to-end check is **one image per ticket** with the "before" and the "after"
 side by side, titled, captioned and with the changed area boxed. Never loose screenshots.
@@ -33,9 +38,11 @@ side by side, titled, captioned and with the changed area boxed. Never loose scr
   `ai/telemax2-knowledge/scripts/compose_before_after.py` under the rules root (Telemax2 also keeps a copy at
   `.claude/scripts/`); it needs Pillow. Evidence that is not on screen (an exported file's cells, a header) gets a
   rendered table image of the before/after values instead, with the same title and captions.
-- **Look at each composite before posting.** Attach it to its ticket (`clickup_request_attachment_upload`) with a
-  comment: environment, data used, what before showed, what after shows, the fix commit. The parent ticket gets a
-  results table (one row per test, before/after columns, totals) plus every composite.
+- **Build the report page, look at it, then post after the go-ahead** (see "The report page" below). Open every image
+  in its viewer and zoom into each box; post only after the person who owns the work has seen the report and
+  confirmed. Then attach each composite to its ticket (`clickup_request_attachment_upload`) with a comment:
+  environment, data used, what before showed, what after shows, the fix commit. The parent ticket gets a results
+  table (one row per test, before/after columns, totals) plus every composite and the zipped report folder.
 - Spec, screenshots and composites live in the e2e workspace (`../Telemax2_e2e`), never in the Telemax2 repo.
 - Never put credentials or session tokens in a spec, a screenshot or a comment.
 
@@ -141,9 +148,50 @@ When a run adds a results section, re-read every older section in the same docum
 "passed on staging" while an older card still says "needs stage" is worse than one that says nothing: the reader
 believes whichever is nearer. Reconciling the old section is part of posting the new one.
 
-## Self-test report page: the whole scope, before and after in one view
+## The report page: one per ticket, every image in a zoomable viewer
 
-When a ticket's self-test is published as a page (a claude.ai artifact) instead of, or beside, the ClickUp composites:
+Composites are reviewed as **one report page per ticket**, not only as loose files on the ticket. Generate it with
+`report.mjs` (pure Node, no npm packages, inline CSS/JS, no CDN; Google Fonts optional with a system fallback):
+
+```bash
+node ai/telemax2-knowledge/scripts/report.mjs evidence/TLM-<n>/report.json --out evidence/TLM-<n>/report
+```
+
+It writes a self-contained folder `report.html` + `img/` (every image copied in). The JSON, paths relative to it:
+
+```json
+{
+  "title": "TLM-<n>: <what the change does>",
+  "ticket": { "id": "TLM-<n>", "url": "https://app.clickup.com/t/<id>" },
+  "date": "<yyyy-mm-dd>", "branch": "<branch>", "commit": "<sha>", "spec": "e2e/tests/verify/TLM-<n>.spec.ts",
+  "environments": [{ "name": "Before", "text": "staging, current build, <company>" }, { "name": "After", "text": "local :50800, <branch>" }],
+  "cases": [
+    { "id": "TC-01", "title": "<the case in a few words>",
+      "captions": ["Expected: …", "Input: …", "Before: …", "After: …", "Data: <company, vehicle, dates>"],
+      "verdict": { "before": "fail", "after": "pass" },
+      "image": "tc-01.png",
+      "extras": [{ "src": "tc-01-zoom.png", "caption": "Zoom: <what it shows>" }] }
+  ],
+  "defects": [{ "id": "D1", "title": "…", "text": "…", "case": "TC-01" }],
+  "questions": [{ "text": "…", "to": "PO" }]
+}
+```
+
+What the page must do (the generator does all of it; a hand-built page must too):
+
+- **List the cases**: id, title, the `Expected` / `Input` / `Before` / `After` / `Data` captions, a verdict pill per side
+  (`pass…` green, `fail…` / `not found…` red, anything else amber), a results table with totals, the defects and the
+  open questions.
+- **Every image opens in a modal viewer**: previous / next across all images of the report (buttons and ← →), a counter
+  ("3 / 12"), Esc, ✕ or a backdrop click closes. The case's title, verdicts and captions sit beside the image (below it
+  on a narrow screen), so the reviewer reads the claim while looking at the proof.
+- **Zoom to inspect detail**: a magnifier lens follows the pointer (about 2.5×, wheel or + / − to change), a click
+  toggles a zoomed view that pans with the pointer, pinch / drag on touch. A composite fitted to a screen makes a 12 px
+  label unreadable; without zoom nobody can check that a box is on the right element.
+- Keyboard and screen-reader usable (focus trapped in the dialog, visible focus, `aria-modal`, labelled buttons), works
+  at phone width, light and dark theme, no network needed.
+
+When the self-test is also published as a page (a claude.ai artifact), the same applies, plus:
 
 - **Cover the whole scope, not the bug list.** Walk the spec section by section and list every rule it states, then
   add every shared UI component the diff restyles (buttons, inputs, selects, checkboxes, badges, tabs, tables,
@@ -154,11 +202,29 @@ When a ticket's self-test is published as a page (a claude.ai artifact) instead 
   from the spec, a pass/fail chip per side, the two screenshots next to each other at the same height
   (`BEFORE · <env, commit>` left, `AFTER · <env>` right), and the measured values of both sides under them. Never
   make the reader scroll between a "before" section and an "after" section, or open two tabs to compare.
-- **Every screenshot opens full size inside the page.** Clicking either image opens an in-page viewer with the
-  before and after of that case together at full width, keyboard and click to close, arrows to step to the next
-  case. A plain link to the image file leaves the page, and on a phone it shows one side only.
+- **Every screenshot opens inside the page,** in the viewer above, never as a plain link to the file: a link leaves
+  the page, and on a phone it shows one side only.
 - **Publish the raw screenshots,** before and after as separate files beside the page, not only the stitched
   composite: the composite is for the tracker, the raw pair is what the viewer zooms into.
 - **Say what the run proves.** A case that passes on both builds is marked "unchanged" and is not counted as proof
   of the change; an inventory that is only recorded (e.g. legacy colours still on a page, out of scope) is labelled
   "info", never shown as a pass. Fails on the after side lead the page, above the passes.
+
+## Capturing it so the image is true (TLM-6286)
+
+Each of these cost a re-run on TLM-6286 (vehicle list V3 + drawer):
+
+- **Box the container of a small element** (a chip, an input's wrapper), not its text node: the outline is drawn inside
+  the box, and inside a small element it covers the very text it points at.
+- **A layout defect can pass a DOM-order assertion.** The header order said "pass" while the Plan column had collapsed
+  to 0 px and its text was drawn over Registration. When a case is about layout, assert geometry as well (widths, no
+  overlap, the column's `boundingBox()`), and prove that assertion fails with the fix reverted.
+- **Pick the screenshot for what must be in frame:** full page for a long list, so the totals and summary rows
+  ("Showing 25 of 36") show; viewport for a fixed-position drawer or modal.
+- **"Before" shows what users reach today.** When the new page does not exist on the staging build, a bare NOT FOUND
+  proves nothing: screenshot the screen the menu leads to and say so in the `Before:` caption.
+- **One saved session per running spec.** Two Playwright runs sharing one `AUTH_FILE` rotate the refresh token and log
+  each other out mid-run: never run two specs in parallel on the same auth file.
+- **Seeded "online" states expire.** A local seed that makes a vehicle online is read once at start by the snapshot
+  cache and goes stale: refresh the seed and restart SnapshotService right before the run, and note this in the spec
+  header.
