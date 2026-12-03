@@ -224,7 +224,10 @@ Each of these cost a re-run on TLM-6286 (vehicle list V3 + drawer):
 - **"Before" shows what users reach today.** When the new page does not exist on the staging build, a bare NOT FOUND
   proves nothing: screenshot the screen the menu leads to and say so in the `Before:` caption.
 - **One saved session per running spec.** Two Playwright runs sharing one `AUTH_FILE` rotate the refresh token and log
-  each other out mid-run: never run two specs in parallel on the same auth file.
+  each other out mid-run: never run two specs in parallel on the same auth file (TLM-6286: two parallel runs on one
+  session produced 18 false failures). Run them one after the other, or give each its own login.
 - **Seeded "online" states expire.** A local seed that makes a vehicle online is read once at start by the snapshot
   cache and goes stale: refresh the seed and restart SnapshotService right before the run, and note this in the spec
   header.
+- **Screenshot before you assert.** Take the case's screenshot first, then run the `expect`s: a failing assertion ends
+  the test, and on the before side that failure is the very evidence the image has to show.

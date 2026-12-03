@@ -66,6 +66,8 @@ whenever a ticket id is merely mentioned (the analysis costs three agents).
 Run it as `tlm-qa-workflow` STEP 4 (install check first — STEP 1/2 of that skill). The ticket stays in
 this phase until STEP 4 stops: the answers it collects are the requirements the plan in PHASE 4 builds
 on, so read the updated `.qa/<TICKET>/checklist_<TICKET>.md` there.
+Carry every answered item into the plan as a row: answer → the code that implements it → the test that
+proves it. A task later marked N/A quotes the answer it relies on, word for word.
 
 ---
 
@@ -150,6 +152,10 @@ Follow the plan step by step. Apply the `tlm-fe-coding` skill — it detects the
 `tlm.project.type` and applies the matching conventions. Update the plan file if the approach changes
 mid-way; a stale plan is worse than no plan. If a confirmed query shape or migration has to change while
 implementing, stop and re-confirm it — don't swap it silently.
+
+Before PHASE 6, walk the ticket delivery checklist (Telemax2: `ai/telemax2-knowledge/08-ticket-delivery-lessons.md`;
+the `ticket-checklist.mjs` hook prints it at push): Q&A items traced to code + test, flag entry points
+reachable, Figma placeholders re-fetched, AI assumptions listed as open questions, earlier comments still true.
 
 ---
 

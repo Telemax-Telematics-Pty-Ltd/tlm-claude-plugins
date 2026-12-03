@@ -263,6 +263,15 @@ Declared in `hooks/hooks.json`, invoked via `${CLAUDE_PLUGIN_ROOT}`:
   `.claude/tlm-plugin/` (the project's live rules copy) and reminds Claude to commit it and offer the
   review→PR. Silent everywhere else.
 
+- **PreToolUse (Bash) + Stop → `ticket-checklist.mjs`** — the ticket delivery checklist from
+  `ai/telemax2-knowledge/08-ticket-delivery-lessons.md` (TLM-6286), ≤ 12 lines as `additionalContext`.
+  PreToolUse speaks on `git push` (once per HEAD) and on the first `git commit` of a branch per session;
+  Stop speaks only when the repo has uncommitted **source** files (once per file set, so the continued turn
+  does not loop). Never denies or blocks; every failure exits 0 silently. Stamps are claimed with an
+  exclusive create under `$TMPDIR/tlm-ticket-checklist/`, shared with tony-claude-plugins' generic twin so a
+  machine with both prints one checklist. Opt out with `TLM_TICKET_CHECKLIST=0`. Tests:
+  `node --test hooks/tests/*.test.mjs`.
+
 **All of them delegate.** Before doing any work each hook looks for the same hook inside the target
 project's `.claude/tlm-plugin/hooks/`, and if it finds one, re-execs it with the identical stdin payload
 and exits with its status (`delegateToVendored()`; `TLM_HOOK_VENDORED=1` stops the recursion, and a
@@ -307,6 +316,9 @@ echo '{"cwd":"/path/to/some/project"}' | node hooks/setup-check.mjs
 echo '{"cwd":"/path/to/some/project"}' | node hooks/session-brief.mjs   # silent unless the project runs on the plugin
 echo '{"tool_input":{"file_path":"/abs/path/to/File.tsx"}}' | node hooks/lint-fe.mjs
 echo '{"tool_input":{"file_path":"/abs/repo/.claude/tlm-plugin/ai/x.md"}}' | node hooks/vendor-watch.mjs
+# The ticket checklist (silent on a second identical push; its tests run the real file):
+echo '{"hook_event_name":"PreToolUse","session_id":"t","cwd":"'"$PWD"'","tool_name":"Bash","tool_input":{"command":"git push"}}' | node hooks/ticket-checklist.mjs
+node --test hooks/tests/*.test.mjs
 # update-check needs CLAUDE_PLUGIN_ROOT pointed at a git clone (it refuses to run without it),
 # and re-runs only once per day — delete ~/.claude/tlm-plugin-update-check.json to force a re-check:
 echo '{}' | CLAUDE_PLUGIN_ROOT=/path/to/managed/clone node hooks/update-check.mjs
