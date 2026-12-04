@@ -105,6 +105,27 @@ The e2e lessons from TLM-6286 (one session per run, seeded online states expire,
 "before" shows what users reach today) live in [`06`](06-e2e-before-after-evidence.md), "Capturing it so the
 image is true".
 
+## 11. `/tlm-code-review` opens with a ticket re-scan, not just the diff
+
+- **Rule:** before building the review bundle, a fresh Haiku agent re-fetches the ClickUp ticket (description,
+  subtasks) and its full Q&A comment thread directly from the API — not from `tasks.md`/`design.md`, which
+  record what the author *believes* was covered — and reports (a) any ticket line or subtask our own planning
+  docs never mention, and (b) any question asked in the thread that no later comment actually answers. Clean →
+  proceed to step 1 normally. Not clean → the orchestrator stops and gives the developer the finding, with the
+  choice to fix it, proceed anyway (recorded), or treat it as a separate follow-up ticket. Never silently
+  continue on a stale or incomplete read of the ticket.
+- **Why:** `tasks.md` is written by the same session that did the implementing, so it only reports gaps the
+  author already noticed; a ticket subtask or an unanswered Q&A question that never crossed that session's mind
+  stays invisible to every later re-read of its own docs. Re-fetching the ticket itself, fresh, is the only way
+  to catch what the planning docs themselves don't know they're missing.
+- **TLM-6307:** the ticket's own subtask list named "phone bar and phone menu **with the account sheet**" as
+  its own line; `tasks.md`'s task 4.7 had already recorded a plausible-sounding scope decision ("`UserSettingsTool`
+  stays visible in the tools row... a second, duplicate account surface was judged not worth the added
+  complexity") that read as deliberate and reasoned, and would have passed a review that only read the docs.
+  Only a second re-read of the ticket text itself — prompted by the developer asking for it explicitly — caught
+  that the subtask was never built. A full implementation round followed once this was caught (`DefaultLayout`'s
+  pinned account row + `UserSettingsTool`'s `AsSheet` bottom sheet).
+
 ---
 
 ## Checklist (the hook prints this short form)
@@ -120,6 +141,8 @@ image is true".
 - [ ] Layout and culture tests assert geometry / a comma-decimal culture and fail with the fix reverted.
 - [ ] A new screen version: own service, or every `isV3` branch listed in the design.
 - [ ] E2E runs sequential, one saved session each; seeds refreshed right before the run.
+- [ ] `/tlm-code-review` opened with a fresh ticket + Q&A-thread re-scan (not read from `tasks.md`), clean or
+      the gap surfaced to the developer.
 
 ## Exceptions
 
